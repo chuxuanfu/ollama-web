@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ollama AI 工具箱</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --primary-dark: #4f46e5;
+            --accent: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+            --radius: 16px;
+            --radius-sm: 10px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            padding: 24px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            opacity: 0.5;
+        }
+        .header-content {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .header h1 { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .header p { font-size: 0.85rem; opacity: 0.9; margin-top: 4px; }
+        .logout-btn {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.25);
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        .logout-btn:hover { background: rgba(255,255,255,0.25); transform: translateY(-2px); }
+        .tabs {
+            display: flex;
+            gap: 8px;
+            padding: 16px 20px;
+            background: var(--bg);
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .tab {
+            flex: 1;
+            padding: 14px 20px;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            background: var(--bg-card);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+            border-radius: var(--radius-sm);
+            transition: all 0.3s ease;
+        }
+        .tab:hover { background: var(--bg-card-hover); color: var(--text); }
+        .tab.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+        .tab-content {
+            display: none;
+            padding: 0 20px 100px;
+            max-width: 800px;
+            margin: 0 auto;
+            animation: fadeIn 0.3s ease;
+        }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+        .card:hover { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), var(--shadow); }
+        .card-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--primary-light);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-title::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--accent) 100%);
+            border-radius: 2px;
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 10px; font-weight: 500; font-size: 0.9rem; color: var(--text); }
+        select, input[type="text"], input[type="number"], textarea {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 1rem;
+            font-family: inherit;
+            background: var(--bg);
+            color: var(--text);
+            transition: all 0.3s ease;
+        }
+        select:focus, input:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+        select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            background-size: 18px;
+            padding-right: 50px;
+        }
+        textarea { min-height: 140px; resize: vertical; line-height: 1.6; }
+        .file-upload {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(6, 182, 212, 0.05) 100%);
+        }
+        .file-upload:hover { border-color: var(--primary); background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(6, 182, 212, 0.1) 100%); }
+        .file-upload input { display: none; }
+        .file-upload-icon { font-size: 3rem; margin-bottom: 12px; }
+        .file-upload-text { color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; }
+        .file-upload-text strong { color: var(--primary-light); font-weight: 600; }
+        .file-name { margin-top: 16px; padding: 12px 16px; background: var(--bg); border-radius: var(--radius-sm); font-size: 0.85rem; color: var(--accent); border: 1px solid var(--border); }
+        .btn {
+            width: 100%;
+            padding: 16px 24px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5); }
+        .btn-primary:disabled { background: #475569; cursor: not-allowed; box-shadow: none; transform: none; }
+        .count-input { display: flex; align-items: center; gap: 12px; }
+        .count-input input { width: 80px; text-align: center; font-weight: 600; font-size: 1.1rem; }
+        .count-input button {
+            width: 48px;
+            height: 48px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .count-input button:hover { border-color: var(--primary); color: var(--primary); }
+        .result-box {
+            background: var(--bg);
+            border-radius: var(--radius-sm);
+            padding: 20px;
+            margin-top: 16px;
+            border: 1px solid var(--border);
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .result-box h4 { font-size: 0.85rem; font-weight: 600; color: var(--primary-light); margin-bottom: 12px; }
+        .result-box pre { white-space: pre-wrap; word-wrap: break-word; font-family: 'SF Mono', Monaco, monospace; font-size: 0.85rem; line-height: 1.7; color: var(--text-muted); }
+        .download-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 20px;
+            padding: 14px 28px;
+            background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        }
+        .download-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5); }
+        .loading { display: none; text-align: center; padding: 40px 20px; }
+        .loading.active { display: block; }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading p { color: var(--text-muted); font-size: 0.95rem; }
+        .error {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.15) 100%);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+            padding: 16px 20px;
+            border-radius: var(--radius-sm);
+            margin-top: 16px;
+        }
+        .success {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.15) 100%);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #6ee7b7;
+            padding: 16px 20px;
+            border-radius: var(--radius-sm);
+            margin-top: 16px;
+        }
+        .tip {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(6, 182, 212, 0.1) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: var(--primary-light);
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            margin-top: 12px;
+            font-size: 0.85rem;
+        }
+        .tip strong { color: var(--accent); }
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 12px 20px;
+            background: var(--bg-card);
+            border-top: 1px solid var(--border);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        .status-bar::before { content: '●'; color: var(--success); margin-right: 8px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        @media (max-width: 640px) {
+            .header { padding: 20px 16px; }
+            .header h1 { font-size: 1.25rem; }
+            .tabs { padding: 12px 16px; }
+            .tab { padding: 12px 16px; font-size: 0.8rem; }
+            .tab-content { padding: 0 16px 100px; }
+            .card { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div>
+                <h1>🤖 Ollama AI 工具箱</h1>
+                <p>本地AI驱动 · 隐私安全</p>
+            </div>
+            <a href="/logout" class="logout-btn">退出登录</a>
+        </div>
+    </header>
+
+    <div class="tabs">
+        <button class="tab active" data-tab="translate">📝 翻译总结</button>
+        <button class="tab" data-tab="extract">📊 文档提取</button>
+        <button class="tab" data-tab="generate">🎨 图片生成</button>
+    </div>
+
+    <!-- Tab 1 -->
+    <div id="translate" class="tab-content active">
+        <div class="card">
+            <div class="card-title">选择AI模型</div>
+            <div class="form-group">
+                <select id="translate-model"><option value="">加载中...</option></select>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">输入内容</div>
+            <div class="form-group">
+                <label>粘贴文本</label>
+                <textarea id="translate-text" placeholder="在此粘贴要翻译和总结的文本内容..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>或上传文件</label>
+                <div class="file-upload" id="translate-upload">
+                    <div class="file-upload-icon">📄</div>
+                    <div class="file-upload-text"><strong>点击选择</strong> 或拖拽文件<br>支持 PDF、TXT、Markdown、Word</div>
+                    <input type="file" id="translate-file" accept=".pdf,.txt,.md,.doc,.docx">
+                    <div class="file-name" id="translate-filename" style="display:none;"></div>
+                </div>
+            </div>
+        </div>
+        <button class="btn btn-primary" id="translate-btn">✨ 开始翻译和总结</button>
+        <div class="loading" id="translate-loading"><div class="spinner"></div><p>AI正在处理中...</p></div>
+        <div id="translate-result"></div>
+    </div>
+
+    <!-- Tab 2 -->
+    <div id="extract" class="tab-content">
+        <div class="card">
+            <div class="card-title">选择视觉模型</div>
+            <div class="form-group">
+                <select id="extract-model"><option value="">加载中...</option></select>
+                <div class="tip">💡 推荐使用 <strong>qwen3-vl</strong> 模型，识别更准确；llava 速度快但可能有误差</div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">上传文档</div>
+            <div class="form-group">
+                <div class="file-upload" id="extract-upload">
+                    <div class="file-upload-icon">📊</div>
+                    <div class="file-upload-text"><strong>点击选择</strong> 或拖拽文件<br>支持 PDF、PNG、JPG 等图片</div>
+                    <input type="file" id="extract-file" accept=".pdf,.png,.jpg,.jpeg,.gif,.bmp,.webp">
+                    <div class="file-name" id="extract-filename" style="display:none;"></div>
+                </div>
+            </div>
+        </div>
+        <button class="btn btn-primary" id="extract-btn">🔍 开始智能提取</button>
+        <div class="loading" id="extract-loading"><div class="spinner"></div><p>AI正在识别文档内容...<br><small>复杂文档可能需要1-2分钟</small></p></div>
+        <div id="extract-result"></div>
+    </div>
+
+    <!-- Tab 3 -->
+    <div id="generate" class="tab-content">
+        <div class="card">
+            <div class="card-title">选择生成模型</div>
+            <div class="form-group">
+                <select id="generate-model"><option value="">加载中...</option></select>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">生成设置</div>
+            <div class="form-group">
+                <label>图片描述 (Prompt)</label>
+                <textarea id="generate-prompt" placeholder="描述你想生成的图片，例如：A majestic snow leopard in a winter forest, cinematic lighting, 8k, photorealistic"></textarea>
+            </div>
+            <div class="form-group">
+                <label>生成数量</label>
+                <div class="count-input">
+                    <button type="button" onclick="changeCount(-1)">−</button>
+                    <input type="number" id="generate-count" value="4" min="1" max="20">
+                    <button type="button" onclick="changeCount(1)">+</button>
+                    <span>张图片</span>
+                </div>
+            </div>
+        </div>
+        <button class="btn btn-primary" id="generate-btn">🎨 开始生成</button>
+        <div class="loading" id="generate-loading"><div class="spinner"></div><p>AI正在创作中...<br><small>每张约需1-2分钟</small></p></div>
+        <div id="generate-result"></div>
+    </div>
+
+    <div class="status-bar" id="status-bar">正在连接...</div>
+
+    <script>
+        let models = { text: [], vision: [], image: [], all: [] };
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadModels();
+            setupTabs();
+            setupFileUploads();
+            setupButtons();
+        });
+
+        async function loadModels() {
+            try {
+                const response = await fetch('/api/models');
+                if (response.status === 401) { window.location.href = '/login'; return; }
+                models = await response.json();
+                populateSelect('translate-model', [...models.text, ...models.vision], '选择文本模型');
+                // 视觉模型已在后端排序，qwen3-vl 在前
+                populateSelect('extract-model', models.vision.length ? models.vision : models.all, '选择视觉模型');
+                populateSelect('generate-model', models.image.length ? models.image : models.all, '选择生成模型');
+                document.getElementById('status-bar').textContent = `已连接 · ${models.all.length} 个模型`;
+            } catch (e) {
+                document.getElementById('status-bar').textContent = '连接失败';
+            }
+        }
+
+        function populateSelect(id, list, placeholder) {
+            const sel = document.getElementById(id);
+            sel.innerHTML = `<option value="">${placeholder}</option>`;
+            list.forEach(m => {
+                const o = document.createElement('option');
+                o.value = m;
+                o.textContent = m;
+                sel.appendChild(o);
+            });
+            if (list.length > 0) sel.value = list[0];
+        }
+
+        function setupTabs() {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    tab.classList.add('active');
+                    document.getElementById(tab.dataset.tab).classList.add('active');
+                });
+            });
+        }
+
+        function setupFileUploads() {
+            ['translate', 'extract'].forEach(prefix => {
+                const area = document.getElementById(`${prefix}-upload`);
+                const input = document.getElementById(`${prefix}-file`);
+                const display = document.getElementById(`${prefix}-filename`);
+                area.addEventListener('click', () => input.click());
+                area.addEventListener('dragover', e => { e.preventDefault(); area.style.borderColor = 'var(--primary)'; });
+                area.addEventListener('dragleave', () => { area.style.borderColor = ''; });
+                area.addEventListener('drop', e => { e.preventDefault(); area.style.borderColor = ''; if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; showFileName(input, display); } });
+                input.addEventListener('change', () => showFileName(input, display));
+            });
+        }
+
+        function showFileName(input, display) {
+            if (input.files.length) { display.textContent = `📎 ${input.files[0].name}`; display.style.display = 'block'; }
+            else { display.style.display = 'none'; }
+        }
+
+        function setupButtons() {
+            document.getElementById('translate-btn').addEventListener('click', handleTranslate);
+            document.getElementById('extract-btn').addEventListener('click', handleExtract);
+            document.getElementById('generate-btn').addEventListener('click', handleGenerate);
+        }
+
+        async function handleTranslate() {
+            const model = document.getElementById('translate-model').value;
+            const text = document.getElementById('translate-text').value;
+            const file = document.getElementById('translate-file').files[0];
+            if (!model) { showResult('translate-result', '请选择模型', 'error'); return; }
+            if (!text && !file) { showResult('translate-result', '请输入文本或上传文件', 'error'); return; }
+            showLoading('translate-loading', true);
+            document.getElementById('translate-btn').disabled = true;
+            try {
+                const formData = new FormData();
+                formData.append('model', model);
+                formData.append('text', text);
+                if (file) formData.append('file', file);
+                const response = await fetch('/api/translate', { method: 'POST', body: formData });
+                const result = await response.json();
+                if (result.success) {
+                    showResult('translate-result', `<div class="success">✅ 处理完成</div><div class="result-box"><h4>📋 内容总结</h4><pre>${escapeHtml(result.summary)}</pre></div><div class="result-box"><h4>📖 翻译全文</h4><pre>${escapeHtml(result.translation)}</pre></div><a href="${result.download_url}" class="download-btn" download>📥 下载 Markdown</a>`);
+                } else { showResult('translate-result', result.error, 'error'); }
+            } catch (e) { showResult('translate-result', '请求失败: ' + e.message, 'error'); }
+            finally { showLoading('translate-loading', false); document.getElementById('translate-btn').disabled = false; }
+        }
+
+        async function handleExtract() {
+            const model = document.getElementById('extract-model').value;
+            const file = document.getElementById('extract-file').files[0];
+            if (!model) { showResult('extract-result', '请选择视觉模型', 'error'); return; }
+            if (!file) { showResult('extract-result', '请上传文件', 'error'); return; }
+            showLoading('extract-loading', true);
+            document.getElementById('extract-btn').disabled = true;
+            try {
+                const formData = new FormData();
+                formData.append('model', model);
+                formData.append('file', file);
+                const response = await fetch('/api/extract-table', { method: 'POST', body: formData });
+                const result = await response.json();
+                if (result.success) {
+                    showResult('extract-result', `<div class="success">✅ 提取完成</div><div class="result-box"><h4>📊 提取的内容</h4><pre>${escapeHtml(result.tables.join('\n\n'))}</pre></div><a href="${result.download_url}" class="download-btn" download>📥 下载 Markdown</a>`);
+                } else { showResult('extract-result', result.error, 'error'); }
+            } catch (e) { showResult('extract-result', '请求失败: ' + e.message, 'error'); }
+            finally { showLoading('extract-loading', false); document.getElementById('extract-btn').disabled = false; }
+        }
+
+        async function handleGenerate() {
+            const model = document.getElementById('generate-model').value;
+            const prompt = document.getElementById('generate-prompt').value;
+            const count = parseInt(document.getElementById('generate-count').value);
+            if (!model) { showResult('generate-result', '请选择生成模型', 'error'); return; }
+            if (!prompt) { showResult('generate-result', '请输入图片描述', 'error'); return; }
+            showLoading('generate-loading', true);
+            document.getElementById('generate-btn').disabled = true;
+            try {
+                const formData = new FormData();
+                formData.append('model', model);
+                formData.append('prompt', prompt);
+                formData.append('count', count);
+                const response = await fetch('/api/generate-images', { method: 'POST', body: formData });
+                const result = await response.json();
+                if (result.success) {
+                    let err = result.errors?.length ? `<div class="error">⚠️ ${result.errors.join(', ')}</div>` : '';
+                    showResult('generate-result', `<div class="success">✅ 完成 · ${result.generated_count}/${result.total_requested} 张</div>${err}<a href="${result.download_url}" class="download-btn" download>📥 下载图片</a>`);
+                } else { showResult('generate-result', result.error, 'error'); }
+            } catch (e) { showResult('generate-result', '请求失败: ' + e.message, 'error'); }
+            finally { showLoading('generate-loading', false); document.getElementById('generate-btn').disabled = false; }
+        }
+
+        function showLoading(id, show) { document.getElementById(id).classList.toggle('active', show); }
+        function showResult(id, content, type = 'html') {
+            document.getElementById(id).innerHTML = type === 'error' ? `<div class="error">❌ ${content}</div>` : content;
+        }
+        function escapeHtml(text) { const d = document.createElement('div'); d.textContent = text; return d.innerHTML; }
+        function changeCount(delta) {
+            const input = document.getElementById('generate-count');
+            input.value = Math.max(1, Math.min(20, parseInt(input.value) + delta));
+        }
+    </script>
+</body>
+</html>
