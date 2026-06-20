@@ -1,3 +1,4 @@
+# Chuxuan Fu web
 # 🤖 Ollama Web Tools - 本地AI工具箱
 
 一个可以在手机上远程访问的Web应用，使用本地Mac的Ollama AI模型进行处理。
